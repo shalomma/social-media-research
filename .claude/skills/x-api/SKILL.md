@@ -1,11 +1,26 @@
 ---
 name: x-api
-description: Unified Twitter/X API client for retrieving user info and tweets via twitterapi.io. Supports user lookup and advanced tweet search with a clean Typer-based CLI and agent-friendly Python interface.
+description: Unified Twitter/X API client for retrieving user info and tweets with a selectable provider. Supports user lookup and advanced tweet search with a clean Typer-based CLI and agent-friendly Python interface.
 ---
 
-# X (Twitter) API Skill via twitterapi.io
+# X (Twitter) API Skill
 
-A unified Twitter/X API client providing access to user information and advanced tweet search through twitterapi.io. Built with Typer for a clean CLI experience and designed to be agent-friendly for programmatic usage.
+The legacy provider returns HTTP 410. Retrying it or rotating its key will not restore these commands.
+Run the commands below from `src`. For an offline example, use `MOCK_TWITTER_API=1 python3 twitter.py search Python`.
+
+## Optional live lookups
+
+Only use a paid provider with the operator's approval. Set `BLIPBIRD_API_KEY` separately and add
+`--provider blipbird` to an individual command, or use `TwitterAPIClient(provider="blipbird")`.
+Each live command requests one billable page, including a minimum for empty results. There is
+no automatic retry or pagination. Search supports only `Top` and `Latest` in this mode.
+
+```bash
+python3 twitter.py userinfo example --provider blipbird
+python3 twitter.py search "from:example" --type Latest --provider blipbird
+```
+
+Omit the option to keep the original provider and its `XAPI_IO_API_KEY`. Mock mode takes precedence.
 
 ## CLI Usage
 
@@ -54,7 +69,7 @@ The userinfo command returns a `UserInfoResponse` Pydantic model with the follow
 
 ### 2. Search Tweets
 
-Search for tweets matching a query with optional search type filtering. Returns a filtered response excluding `next_cursor`, and omitting `id` and `media` fields from each tweet.
+The original CLI accepts the search types below. For live queries, use the supported types and provider option above. Returns a filtered response excluding `next_cursor`, and omitting `id` and `media` fields from each tweet.
 
 ```bash
 python3 twitter.py search <query> [--type Top|Latest|Media|People|Lists]
@@ -157,22 +172,7 @@ python3 twitter.py search "from:NASA filter:images since:2025-01-01"
 - **Validation**: Verify Twitter usernames or number of followers
 - **Engagement Analysis**: Analyze replies and interactions on specific tweets
 
-## Error Handling
+## Error handling
 
-Common error scenarios:
-- **401 Unauthorized**: Invalid or missing API key - verify `XAPI_IO_API_KEY` is set in your `.env` file
-- **429 Too Many Requests**: Rate limit exceeded - implement delays between requests
-- **404 Not Found**: User/tweet not found - verify usernames are correct
-- **500 Server Error**: twitterapi.io service issue - retry with exponential backoff
-
-The `TwitterAPIClient` automatically handles these errors and provides clear error messages.
-
-## Configuration
-
-Set the following environment variable in your `.env` file:
-
-```bash
-XAPI_IO_API_KEY=your_api_key_here
-```
-
-You can obtain an API key from [twitterapi.io](https://twitterapi.io).
+Check the selected provider's key for a 401. Stop on rate limits or service errors.
+A failed lookup does not mean the account has no posts. Keep previously saved data.

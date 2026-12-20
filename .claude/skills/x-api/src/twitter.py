@@ -8,7 +8,7 @@ from mock_client import MockTwitterAPIClient
 
 
 # Create Typer app
-app = typer.Typer(help="Twitter API client for twitterapi.io endpoints")
+app = typer.Typer(help="Look up X profiles and search posts")
 
 # Use mock client if MOCK_TWITTER_API env var is set
 USE_MOCK = os.environ.get("MOCK_TWITTER_API", "").lower() in ("1", "true", "yes")
@@ -16,7 +16,8 @@ USE_MOCK = os.environ.get("MOCK_TWITTER_API", "").lower() in ("1", "true", "yes"
 
 @app.command()
 def userinfo(
-    screenname: str = typer.Argument(..., help="Twitter username (without @)")
+    screenname: str = typer.Argument(..., help="Twitter username (without @)"),
+    provider: str = typer.Option("twitterapi.io", help="twitterapi.io or blipbird"),
 ):
     """Get user information"""
     try:
@@ -24,7 +25,7 @@ def userinfo(
             typer.secho("[MOCK MODE] Using mock data", fg=typer.colors.YELLOW, err=True)
             client = MockTwitterAPIClient()
         else:
-            client = TwitterAPIClient()
+            client = TwitterAPIClient(provider=provider)
         result = client.get_user_info(screenname)
         typer.echo(json.dumps(result.model_dump(), indent=2))
     except ValueError as e:
@@ -46,8 +47,9 @@ def search(
     search_type: str = typer.Option(
         "Top",
         "--type",
-        help="Search type: Top, Latest, Media, People, or Lists"
-    )
+        help="Top or Latest. Legacy modes also include Media, People and Lists."
+    ),
+    provider: str = typer.Option("twitterapi.io", help="twitterapi.io or blipbird"),
 ):
     """Search for tweets"""
     try:
@@ -55,7 +57,7 @@ def search(
             typer.secho("[MOCK MODE] Using mock data", fg=typer.colors.YELLOW, err=True)
             client = MockTwitterAPIClient()
         else:
-            client = TwitterAPIClient()
+            client = TwitterAPIClient(provider=provider)
         result = client.search_tweets(query, search_type)
         typer.echo(json.dumps(result.model_dump(), indent=2))
     except ValueError as e:
